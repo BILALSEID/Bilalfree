@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Neon Drift</title>
+    <!-- Beautiful Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-cyan: #00ffff;
+            --neon-magenta: #ff007f;
+            --neon-purple: #9d00ff;
+            --neon-yellow: #ffea00;
+            --neon-blue: #0055ff;
+            --dark-bg: #050508;
+            --dark-panel: rgba(10, 10, 18, 0.85);
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--dark-bg);
+            font-family: 'Orbitron', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: #fff;
+            position: fixed;
+            top: 0;
+            left: 0;
+        }
+
+        /* Ambient scanlines/vignette */
+        body::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.04), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.04));
+            z-index: 100;
+            background-size: 100% 4px, 6px 100%;
+            pointer-events: none;
+        }
+
+        body::after {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: radial-gradient(circle, transparent 40%, rgba(0, 0, 0, 0.7) 100%);
+            z-index: 101;
+            pointer-events: none;
+        }
+
+        #game-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        /* Overlay UI panels */
+        .overlay-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: var(--dark-panel);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            z-index: 10;
+            transition: opacity 0.4s cubic-bezier(0.1, 0.8, 0.2, 1), visibility 0.4s;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        /* Neon Header Text */
+        h1.game-title {
+            font-size: 3.5rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            color: #fff;
+            text-shadow: 
+                0 0 5px #fff,
+                0 0 10px var(--neon-cyan),
+                0 0 20px var(--neon-cyan),
+                0 0 40px var(--neon-blue);
+            animation: flickering 2.5s infinite alternate;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            font-size: 0.95rem;
+            color: var(--neon-magenta);
+            letter-spacing: 5px;
+            margin-bottom: 40px;
+            text-transform: uppercase;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(255, 0, 127, 0.5);
+        }
+
+        /* Buttons and Controls Style */
+        .btn-neon {
+            background: transparent;
+            border: 2px solid var(--neon-cyan);
+            color: #fff;
+            padding: 15px 40px;
+            font-size: 1.25rem;
+            font-weight: 700;
+            font-family: 'Orbitron', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-radius: 8px;
+            cursor: pointer;
+            outline: none;
+            position: relative;
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.2), inset 0 0 10px rgba(0, 255, 255, 0.2);
+            transition: all 0.2s ease-in-out;
+            margin-top: 15px;
+        }
+
+        .btn-neon:hover, .btn-neon:active {
+            background-color: var(--neon-cyan);
+            color: #000;
+            box-shadow: 
+                0 0 20px var(--neon-cyan),
+                0 0 40px var(--neon-cyan),
+                inset 0 0 10px var(--neon-cyan);
+            border-color: #fff;
+            font-weight: 900;
+        }
+
+        /* Instructions list */
+        .instructions-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(0, 255, 255, 0.15);
+            border-radius: 12px;
+            padding: 25px;
+            max-width: 450px;
+            width: 100%;
+            margin-bottom: 30px;
+            font-family: 'Share Tech Mono', monospace;
+            color: #d1d5db;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .instructions-card h3 {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--neon-cyan);
+            margin-bottom: 12px;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .instructions-list {
+            list-style: none;
+            text-align: left;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .instructions-list li {
+            margin-bottom: 10px;
+            display: flex;
+            align-items: flex-start;
+        }
+
+        .instructions-list li::before {
+            content: "✦";
+            color: var(--neon-magenta);
+            margin-right: 10px;
+            font-weight: bold;
+        }
+
+        /* Score & HUD Top Panel */
+        #hud {
+            position: absolute;
+            top: env(safe-area-inset-top, 15px);
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            z-index: 5;
+            pointer-events: none;
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        .hud-item {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 8px 16px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            pointer-events: auto;
+        }
+
+        .hud-label {
+            font-size: 0.75rem;
+            color: rgba(255, 255, 255, 0.5);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 1px;
+        }
+
+        .hud-value {
+            font-size: 1.35rem;
+            color: #fff;
+            font-weight: 700;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        #hud-score .hud-value {
+            color: var(--neon-cyan);
+            text-shadow: 0 0 8px rgba(0, 255, 255, 0.5);
+        }
+
+        #hud-crystals .hud-value {
+            color: var(--neon-yellow);
+            text-shadow: 0 0 8px rgba(255, 234, 0, 0.5);
+        }
+
+        /* Sound Control */
+        .sound-toggle {
+            position: absolute;
+            bottom: env(safe-area-inset-bottom, 20px);
+            right: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 50%;
+            width: 48px;
+            height: 48px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            z-index: 5;
+            transition: all 0.2s ease;
+            box-shadow: 0 0 10px rgba(0,255,255,0.1);
+            color: var(--neon-cyan);
+        }
+
+        .sound-toggle:active, .sound-toggle:hover {
+            border-color: #fff;
+            color: #fff;
+            box-shadow: 0 0 15px var(--neon-cyan);
+            transform: scale(1.05);
+        }
+
+        /* Game Over Layout */
+        .game-over-panel {
+            max-width: 450px;
+            width: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            border: 2px solid var(--neon-magenta);
+            border-radius: 16px;
+            padding: 35px 25px;
+            box-shadow: 0 0 25px rgba(255, 0, 127, 0.3);
+            text-shadow: 0 0 5px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .game-over-title {
+            font-size: 2.8rem;
+            text-transform: uppercase;
+            color: var(--neon-magenta);
+            font-weight: 900;
+            text-shadow: 
+                0 0 5px #fff,
+                0 0 10px var(--neon-magenta),
+                0 0 20px var(--neon-magenta);
+            margin-bottom: 25px;
+            animation: flickering-red 1.5s infinite alternate;
+        }
+
+        .score-row-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            width: 100%;
+            margin-bottom: 30px;
+        }
+
+        .score-box-stat {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .score-box-stat .stat-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: #9ca3af;
+            letter-spacing: 1.5px;
+            margin-bottom: 5px;
+        }
+
+        .score-box-stat .stat-val {
+            font-size: 1.75rem;
+            font-weight: 700;
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        .score-box-stat.primary-accent {
+            border-color: rgba(0, 255, 255, 0.3);
+            background: rgba(0, 255, 255, 0.02);
+        }
+
+        .score-box-stat.primary-accent .stat-val {
+            color: var(--neon-cyan);
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+        }
+
+        .score-box-stat.secondary-accent {
+            border-color: rgba(255, 234, 0, 0.3);
+            background: rgba(255, 234, 0, 0.02);
+        }
+
+        .score-box-stat.secondary-accent .stat-val {
+            color: var(--neon-yellow);
+            text-shadow: 0 0 10px rgba(255, 234, 0, 0.5);
+        }
+
+        /* Mobile Touch Controls Overlay indicators */
+        #touch-controls-guide {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 40px;
+            opacity: 0.45;
+            transition: opacity 0.5s;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .control-indicator {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: rgba(255, 255, 255, 0.75);
+            font-size: 0.7rem;
+            font-family: 'Share Tech Mono', monospace;
+            text-shadow: 0 0 5px rgba(0,0,0,0.8);
+        }
+
+        .control-arrow-container {
+            width: 48px;
+            height: 48px;
+            border: 2px dashed rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.4rem;
+            margin-bottom: 6px;
+            animation: pulse-border 2s infinite;
+        }
+
+        /* Vibrancy keyframes */
+        @keyframes flickering {
+            0%, 18%, 22%, 25%, 53%, 57%, 100% {
+                text-shadow: 
+                    0 0 4px #fff,
+                    0 0 10px var(--neon-cyan),
+                    0 0 18px var(--neon-cyan),
+                    0 0 35px var(--neon-blue);
+            }
+            20%, 24%, 55% {
+                text-shadow: none;
+            }
+        }
+
+        @keyframes flickering-red {
+            0%, 18%, 22%, 25%, 53%, 57%, 100% {
+                text-shadow: 
+                    0 0 4px #fff,
+                    0 0 10px var(--neon-magenta),
+                    0 0 18px var(--neon-magenta),
+                    0 0 35px var(--neon-purple);
+            }
+            20%, 24%, 55% {
+                text-shadow: none;
+            }
+        }
+
+        @keyframes pulse-border {
+            0%, 100% { transform: scale(1); opacity: 0.6; }
+            50% { transform: scale(1.08); opacity: 1; }
+        }
+
+        /* Swipe / Tap zones */
+        #left-tap-zone {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 50%;
+            height: 100%;
+            z-index: 3;
+            cursor: pointer;
+        }
+
+        #right-tap-zone {
+            position: absolute;
+            right: 0;
+            top: 0;
+            width: 50%;
+            height: 100%;
+            z-index: 3;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <!-- Interactive Tapping Zones for mobile -->
+        <div id="left-tap-zone" class="tap-zone" title="Move Left"></div>
+        <div id="right-tap-zone" class="tap-zone" title="Move Right"></div>
+
+        <!-- Touch Controls UI Helper -->
+        <div id="touch-controls-guide" class="container">
+            <div class="control-indicator">
+                <div class="control-arrow-container">◀</div>
+                <span>TAP LEFT</span>
+            </div>
+            <div class="control-indicator">
+                <div class="control-arrow-container">▶</div>
+                <span>TAP RIGHT</span>
+            </div>
+        </div>
+
+        <!-- Interactive Game Canvas -->
+        <canvas id="neonCanvas"></canvas>
+
+        <!-- Heads Up Display (HUD) -->
+        <div id="hud">
+            <div class="hud-item" id="hud-score">
+                <span class="hud-label">Score</span>
+                <span class="hud-value" id="score-display">0000</span>
+            </div>
+            <div class="hud-item" id="hud-crystals">
+                <span class="hud-label">Crystals</span>
+                <span class="hud-value" id="crystal-display">
+                    <span style="color: var(--neon-yellow); margin-right: 3px;">✦</span>0
+                </span>
+            </div>
+        </div>
+
+        <!-- Mute Button -->
+        <div class="sound-toggle" id="soundBtn" onclick="toggleMute(event)">
+            <!-- Dynamic sound icon -->
+            <svg id="soundOnIcon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            </svg>
+            <svg id="soundOffIcon" class="hidden" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <line x1="23" y1="9" x2="17" y2="15"></line>
+                <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+        </div>
+
+        <!-- Start Screen Overlay -->
+        <div id="start-screen" class="overlay-screen">
+            <h1 class="game-title">Neon Drift</h1>
+            <p class="subtitle">Retro Speed Run</p>
+
+            <div class="instructions-card">
+                <h3>System Directives</h3>
+                <ul class="instructions-list">
+                    <li>Drive the glowing core Left / Right to dodge cyber obstacles.</li>
+                    <li>Collect gold energy crystals to boost score.</li>
+                    <li>Tunnel speed increases exponentially. Hold on!</li>
+                    <li><strong>Keyboards:</strong> Left/Right arrow keys or [A] / [D]</li>
+                    <li><strong>Tapping:</strong> Tap & Hold left or right screen half</li>
+                </ul>
+            </div>
+
+            <!-- Display Top Score in Title Screen -->
+            <div id="start-high-score" class="hud-item" style="margin-bottom: 25px; border-color: rgba(255, 0, 127, 0.4);">
+                <span class="hud-label">SYSTEM RECORD</span>
+                <span class="hud-value" style="color: var(--neon-magenta);" id="best-value-start">0000</span>
+            </div>
+
+            <button class="btn-neon" id="startBtn">SYNC DRIVE</button>
+        </div>
+
+        <!-- Game Over Screen Overlay -->
+        <div id="game-over-screen" class="overlay-screen hidden">
+            <div class="game-over-panel">
+                <h2 class="game-over-title">GRID CRASH</h2>
+                <p style="font-family: 'Share Tech Mono', monospace; color: rgba(255, 255, 255, 0.6); margin-bottom: 30px; text-transform: uppercase; font-size: 0.9rem;">Connection Lost - Core Fragmented</p>
+
+                <div class="score-row-grid">
+                    <div class="score-box-stat primary-accent">
+                        <span class="stat-label">Final Score</span>
+                        <span class="stat-val" id="final-score-val">0000</span>
+                    </div>
+                    <div class="score-box-stat secondary-accent">
+                        <span class="stat-label">Crystals</span>
+                        <span class="stat-val" id="final-crystals-val">0</span>
+                    </div>
+                </div>
+
+                <div class="score-box-stat" style="width: 100%; margin-bottom: 35px; border-color: rgba(141, 0, 255, 0.3);">
+                    <span class="stat-label">PERSONAL BEST Record</span>
+                    <span class="stat-val" style="color: var(--neon-magenta);" id="high-score-val">0000</span>
+                </div>
+
+                <button class="btn-neon" id="restartBtn">RE-BOOT DRIVE</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Web Audio API Synth Engine ---
+        let audioCtx = null;
+        let isMuted = false;
+        let localMute = false;
+        let synthBgmNode = null;
+        let synthBgmOscNode = null;
+        let synthBgmModulatingOsc = null;
+
+        function initAudio() {
+            if (audioCtx) return;
+            // Create AudioContext (graceful fallback)
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return;
+            audioCtx = new AudioContextClass();
+        }
+
+        function playSoundChime() {
+            if (isMuted || !audioCtx) return;
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            try {
+                // Crystal collection quick arpeggio
+                const startTime = audioCtx.currentTime;
+                
+                // Tone 1
+                const osc1 = audioCtx.createOscillator();
+                const gain1 = audioCtx.createGain();
+                osc1.type = 'sine';
+                osc1.frequency.setValueAtTime(523.25, startTime); // C5
+                osc1.frequency.exponentialRampToValueAtTime(1046.50, startTime + 0.15); // C6
+                
+                gain1.gain.setValueAtTime(0.12, startTime);
+                gain1.gain.exponentialRampToValueAtTime(0.001, startTime + 0.25);
+                
+                osc1.connect(gain1);
+                gain1.connect(audioCtx.destination);
+                osc1.start(startTime);
+                osc1.stop(startTime + 0.26);
+
+                // Tone 2
+                setTimeout(() => {
+                    if (isMuted || !audioCtx) return;
+                    const osc2 = audioCtx.createOscillator();
+                    const gain2 = audioCtx.createGain();
+                    osc2.type = 'triangle';
+                    osc2.frequency.setValueAtTime(783.99, audioCtx.currentTime); // G5
+                    osc2.frequency.exponentialRampToValueAtTime(1567.98, audioCtx.currentTime + 0.1); 
+                    gain2.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                    gain2.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+                    osc2.connect(gain2);
+                    gain2.connect(audioCtx.destination);
+                    osc2.start();
+                    osc2.stop(audioCtx.currentTime + 0.22);
+                }, 40);
+            } catch (e) {
+                console.log("Audio error", e);
+            }
+        }
+
+        function playSoundCrash() {
+            if (isMuted || !audioCtx) return;
+            try {
+                const startTime = audioCtx.currentTime;
+                // Complex explosion synthesis: Noise & heavy bass sweep
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(120, startTime);
+                osc.frequency.exponentialRampToValueAtTime(30, startTime + 0.85);
+                
+                // Audio filter for heavy bass crunch
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(400, startTime);
+                filter.frequency.exponentialRampToValueAtTime(40, startTime + 0.8);
+
+                gain.gain.setValueAtTime(0.25, startTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, startTime + 1.2);
+
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.start(startTime);
+                osc.stop(startTime + 1.3);
+
+                // Synth noise spark
+                const noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.4, audioCtx.sampleRate);
+                const output = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < noiseBuffer.length; i++) {
+                    output[i] = Math.random() * 2 - 1;
+                }
+                const whiteNoise = audioCtx.createBufferSource();
+                whiteNoise.buffer = noiseBuffer;
+                const noiseFilter = audioCtx.createBiquadFilter();
+                noiseFilter.type = 'bandpass';
+                noiseFilter.frequency.setValueAtTime(600, startTime);
+                
+                const noiseGain = audioCtx.createGain();
+                noiseGain.gain.setValueAtTime(0.18, startTime);
+                noiseGain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.4);
+
+                whiteNoise.connect(noiseFilter);
+                noiseFilter.connect(noiseGain);
+                noiseGain.connect(audioCtx.destination);
+                
+                whiteNoise.start(startTime);
+                whiteNoise.stop(startTime + 0.45);
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function playSoundBoot() {
+            if (isMuted || !audioCtx) return;
+            try {
+                const t = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(220, t);
+                osc.frequency.exponentialRampToValueAtTime(880, t + 0.6);
+                
+                gain.gain.setValueAtTime(0.001, t);
+                gain.gain.linearRampToValueAtTime(0.15, t + 0.2);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(t);
+                osc.stop(t + 0.75);
+            } catch (e) {}
+        }
+
+        function startBgmLoop() {
+            if (isMuted || !audioCtx) return;
+            try {
+                stopBgmLoop();
+                const t = audioCtx.currentTime;
+                
+                // Synth Oscillator Node
+                synthBgmOscNode = audioCtx.createOscillator();
+                synthBgmNode = audioCtx.createGain();
+                
+                synthBgmOscNode.type = 'triangle';
+                synthBgmOscNode.frequency.setValueAtTime(110, t); // A2 chord
+                
+                // Modulating LFO for retro pulsing wave effect
+                synthBgmModulatingOsc = audioCtx.createOscillator();
+                const bgmLfoGain = audioCtx.createGain();
+                synthBgmModulatingOsc.frequency.value = 1.8; // Pulse frequency rate
+                bgmLfoGain.gain.value = 8; // Pitch variance amount
+                
+                synthBgmModulatingOsc.connect(bgmLfoGain);
+                bgmLfoGain.connect(synthBgmOscNode.frequency);
+                
+                // Set subtle bgm volume
+                synthBgmNode.gain.setValueAtTime(0.001, t);
+                synthBgmNode.gain.linearRampToValueAtTime(0.12, t + 1.0); // fade in BGM
+                
+                // Simple low pass filter to sound underground/tunnel retro
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 180;
+                
+                synthBgmOscNode.connect(filter);
+                filter.connect(synthBgmNode);
+                synthBgmNode.connect(audioCtx.destination);
+                
+                synthBgmOscNode.start(t);
+                synthBgmModulatingOsc.start(t);
+            } catch (e) {}
+        }
+
+        function stopBgmLoop() {
+            try {
+                if (synthBgmOscNode) {
+                    synthBgmOscNode.stop();
+                    synthBgmOscNode.disconnect();
+                    synthBgmOscNode = null;
+                }
+                if (synthBgmModulatingOsc) {
+                    synthBgmModulatingOsc.stop();
+                    synthBgmModulatingOsc.disconnect();
+                    synthBgmModulatingOsc = null;
+                }
+                if (synthBgmNode) {
+                    synthBgmNode.disconnect();
+                    synthBgmNode = null;
+                }
+            } catch (e) {}
+        }
+
+        function toggleMute(evt) {
+            if (evt) {
+                evt.preventDefault();
+                evt.stopPropagation();
+            }
+            isMuted = !isMuted;
+            localMute = isMuted;
+            
+            const btnOn = document.getElementById('soundOnIcon');
+            const btnOff = document.getElementById('soundOffIcon');
+            
+            if (isMuted) {
+                btnOn.classList.add('hidden');
+                btnOff.classList.remove('hidden');
+                stopBgmLoop();
+            } else {
+                btnOn.classList.remove('hidden');
+                btnOff.classList.add('hidden');
+                initAudio();
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                if (gameState === STATUS_RUNNING) {
+                    startBgmLoop();
+                }
+            }
+        }
+
+
+        // --- Canvas & Core Game Logic ---
+        const canvas = document.getElementById('neonCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Game state constants
+        const STATUS_START = 0;
+        const STATUS_RUNNING = 1;
+        const STATUS_GAMEOVER = 2;
+        let gameState = STATUS_START;
+
+        // Scores & Persistence
+        let score = 0;
+        let crystals = 0;
+        let highScore = parseInt(localStorage.getItem('neon_drift_high_score')) || 0;
+
+        // Player / Orb attributes
+        const player = {
+            x: 0, // dynamic ratio -1 (extreme left) to 1 (extreme right)
+            targetX: 0,
+            y: 0.72, // localized height on screen (near bottom)
+            size: 15,
+            trail: [],
+            speed: 5.5, // movement sideways speed
+            velocity: 0,
+            color: '#00ffff'
+        };
+
+        // Grid lines variables
+        let gridPhase = 0;
+        let driftSpeed = 0.08; // dynamic velocity of tunnel (increases over time)
+        let totalElapsedTicks = 0;
+
+        // Lists for game elements
+        let obstacles = [];
+        let crystalItems = [];
+        let particles = [];
+        let scorePopups = [];
+
+        // Lanes description: 3 designated channels
+        const leftLimitRatio = -0.85;
+        const rightLimitRatio = 0.85;
+
+        // Handle adaptive width & heights
+        let scaleFactor = 1;
+        function resizeCanvas() {
+            const actualW = window.innerWidth;
+            const actualH = window.innerHeight;
+            canvas.width = actualW;
+            canvas.height = actualH;
+            
+            // Adjust player size relative to display
+            scaleFactor = Math.min(actualW, actualH) / 450;
+            player.size = Math.max(12, 14 * scaleFactor);
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Control handlers
+        let keys = {};
+        window.addEventListener('keydown', e => {
+            const code = e.keyCode;
+            keys[code] = true;
+            // Prevent scrolling
+            if ([37, 38, 39, 40].indexOf(code) > -1) {
+                e.preventDefault();
+            }
+        });
+        window.addEventListener('keyup', e => {
+            keys[e.keyCode] = false;
+        });
+
+        // Left / Right tapping states
+        let isLeftHolding = false;
+        let isRightHolding = false;
+
+        const leftZone = document.getElementById('left-tap-zone');
+        const rightZone = document.getElementById('right-tap-zone');
+
+        // Handle pointer down events (mouse or touch) for instant response
+        function registerZoneEvents(zone, setFn) {
+            const activeEvent = (e) => {
+                e.preventDefault();
+                setFn(true);
+                initAudio();
+            };
+            const inactiveEvent = (e) => {
+                e.preventDefault();
+                setFn(false);
+            };
+            zone.addEventListener('mousedown', activeEvent);
+            zone.addEventListener('mouseup', inactiveEvent);
+            zone.addEventListener('mouseleave', inactiveEvent);
+            
+            zone.addEventListener('touchstart', activeEvent, {passive: false});
+            zone.addEventListener('touchend', inactiveEvent, {passive: false});
+            zone.addEventListener('touchcancel', inactiveEvent, {passive: false});
+        }
+
+        registerZoneEvents(leftZone, (isPressed) => {
+            isLeftHolding = isPressed;
+        });
+
+        registerZoneEvents(rightZone, (isPressed) => {
+            isRightHolding = isPressed;
+        });
+
+
+        // --- Generator Functions ---
+
+        // Particle System
+        function createExplosion(x, y, colorCode, count = 20) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const sizeMult = (Math.random() * 2.5) + 1;
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * (Math.random() * 8 - 4) * scaleFactor,
+                    vy: Math.sin(angle) * (Math.random() * 8 - 4) * scaleFactor - (Math.random() * 2), // tend upward slightly
+                    radius: sizeMult * scaleFactor,
+                    color: colorCode,
+                    alpha: 1.0,
+                    life: (Math.random() * 25) + 20
+                });
+            }
+        }
+
+        function createCrystalSpark(x, y) {
+            // Glowing circular particle effects
+            createExplosion(x, y, '#ffea00', 8);
+        }
+
+        // Spawn logic intervals
+        let lastObstacleSpawnTime = 0;
+        let lastCrystalSpawnTime = 0;
+
+        function updateObstacles(timeStep) {
+            // Speed up drift progressively
+            driftSpeed = 0.08 + (score * 0.00018);
+            if (driftSpeed > 0.32) driftSpeed = 0.32; // speed limit cap to keep it playable
+
+            const obstacleSpawnInterval = Math.max(700, 2200 - (score * 1.5)); // closer together as score grows
+
+            // Spawning logic
+            const timeNow = Date.now();
+            if (timeNow - lastObstacleSpawnTime > obstacleSpawnInterval) {
+                // Determine layout lane: random ratio between -0.8 and 0.8
+                // We pick random locations but align them visually
+                const laneChoice = Math.floor(Math.random() * 3) - 1; // -1 (left), 0 (center), 1 (right)
+                const ratioX = laneChoice * 0.6 + (Math.random() * 0.15 - 0.075);
+                
+                // Obstacle types: flat width bars or squarish blocks
+                const blockType = Math.random() > 0.4 ? 'bar' : 'block';
+                const baseW = blockType === 'bar' ? 0.32 : 0.18;
+                
+                obstacles.push({
+                    ratioX: ratioX,
+                    ratioY: 0.0, // horizon point
+                    z: 10.0, // distance distance away
+                    widthRatio: baseW,
+                    heightRatio: 0.08,
+                    speed: 2.2, // standard speed factor
+                    type: blockType
+                });
+                lastObstacleSpawnTime = timeNow;
+            }
+
+            // Crystal spawn logic (appear in different lanes than obstacles, or simply offset)
+            const crystalSpawnInterval = 1200 + Math.random() * 1500;
+            if (timeNow - lastCrystalSpawnTime > crystalSpawnInterval) {
+                const laneChoice = Math.floor(Math.random() * 3) - 1; // -1, 0, 1
+                const ratioX = laneChoice * 0.6;
+                crystalItems.push({
+                    ratioX: ratioX,
+                    ratioY: 0.0,
+                    z: 10.0,
+                    sizeRatio: 0.065,
+                    claimed: false
+                });
+                lastCrystalSpawnTime = timeNow;
+            }
+
+            // Process existing obstacles
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obs = obstacles[i];
+                // obstacles move closer (z approaches 0, speed depends on current game speed)
+                const deltaZ = driftSpeed * timeStep * 0.4;
+                obs.z -= deltaZ;
+
+                // Map logarithmic perspective coordinate
+                // when z is approaching 0, the obstacle appears huge and at the bottom margins of grid
+                obs.ratioY = (10.0 - obs.z) / 10.0; // scales from 0 to 1
+
+                if (obs.z <= 0.2) {
+                    obstacles.splice(i, 1);
+                    // Successfully evaded increment scores
+                    score += 15;
+                    updateDisplays();
+                }
+            }
+
+            // Process crystals
+            for (let i = crystalItems.length - 1; i >= 0; i--) {
+                const cry = crystalItems[i];
+                const deltaZ = driftSpeed * timeStep * 0.4;
+                cry.z -= deltaZ;
+                cry.ratioY = (10.0 - cry.z) / 10.0;
+
+                if (cry.z <= 0.2) {
+                    crystalItems.splice(i, 1);
+                }
+            }
+        }
+
+
+        // --- Game Setup Controls ---
+
+        document.getElementById('startBtn').addEventListener('click', startGame);
+        document.getElementById('restartBtn').addEventListener('click', () => {
+            playSoundBoot();
+            startGame();
+        });
+
+        // Read records on start
+        updateDisplays();
+
+        function startGame() {
+            initAudio();
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            // Clear screens
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-over-screen').classList.add('hidden');
+            document.getElementById('touch-controls-guide').style.opacity = '0'; // fade guide away when starting
+
+            // Reset scores
+            score = 0;
+            crystals = 0;
+            driftSpeed = 0.08;
+            updateDisplays();
+
+            // Reset entities
+            player.x = 0;
+            player.targetX = 0;
+            player.velocity = 0;
+            player.trail = [];
+            obstacles = [];
+            crystalItems = [];
+            particles = [];
+            scorePopups = [];
+
+            lastObstacleSpawnTime = Date.now();
+            lastCrystalSpawnTime = Date.now() + 500;
+
+            gameState = STATUS_RUNNING;
+            
+            // Audio starts
+            playSoundBoot();
+            setTimeout(startBgmLoop, 200);
+        }
+
+        function triggerGameOver() {
+            gameState = STATUS_GAMEOVER;
+            stopBgmLoop();
+            playSoundCrash();
+
+            // Set final scores UI
+            document.getElementById('final-score-val').textContent = padString(score, 4);
+            document.getElementById('final-crystals-val').textContent = crystals;
+
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('neon_drift_high_score', highScore);
+            }
+            document.getElementById('high-score-val').textContent = padString(highScore, 4);
+
+            setTimeout(() => {
+                document.getElementById('game-over-screen').classList.remove('hidden');
+            }, 600);
+        }
+
+        function padString(num, size) {
+            let s = num + "";
+            while (s.length < size) s = "0" + s;
+            return s;
+        }
+
+        function updateDisplays() {
+            document.getElementById('score-display').textContent = padString(score, 4);
+            document.getElementById('crystal-display').innerHTML = `<span style="color: var(--neon-yellow); margin-right: 3px;">✦</span>${crystals}`;
+            document.getElementById('best-value-start').textContent = padString(highScore, 4);
+        }
+
+
+        // --- Mechanics Render Frame Loop ---
+
+        let lastTime = Date.now();
+        function loop() {
+            const now = Date.now();
+            let dt = (now - lastTime) / 16.666; // Normalized frame duration
+            if (dt > 4) dt = 4; // cap delta time spike lag
+            lastTime = now;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Draw Static Cosmic sky gradient background
+            const radialGrad = ctx.createRadialGradient(canvas.width/2, canvas.height * 0.4, 10, canvas.width/2, canvas.height*0.5, canvas.height * 0.8);
+            radialGrad.addColorStop(0, '#100a26');
+            radialGrad.addColorStop(0.5, '#04030a');
+            radialGrad.addColorStop(1, '#010103');
+            ctx.fillStyle = radialGrad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 2. Cycle tunnel phase
+            if (gameState === STATUS_RUNNING) {
+                totalElapsedTicks += dt;
+                gridPhase += driftSpeed * dt * 28;
+                if (gridPhase >= 100) gridPhase -= 100;
+            } else if (gameState === STATUS_START) {
+                gridPhase += 1.0;
+                if (gridPhase >= 100) gridPhase -= 100;
+            }
+
+            // Draw Neon grid depth
+            draw3DNeonGrid();
+
+            if (gameState === STATUS_RUNNING) {
+                // Update player horizontal input
+                let dx = 0;
+                if (keys[37] || keys[65] || isLeftHolding) { // Left arrow, A, tap left
+                    dx = -1;
+                }
+                if (keys[39] || keys[68] || isRightHolding) { // Right arrow, D, tap right
+                    dx = 1;
+                }
+
+                // Smooth organic physics friction
+                player.velocity += dx * 0.08 * dt;
+                player.velocity *= Math.pow(0.85, dt); // Slide friction
+                player.x += player.velocity * dt * 0.09;
+
+                // Clamp container boundary
+                if (player.x < leftLimitRatio) {
+                    player.x = leftLimitRatio;
+                    player.velocity = 0;
+                }
+                if (player.x > rightLimitRatio) {
+                    player.x = rightLimitRatio;
+                    player.velocity = 0;
+                }
+
+                // Add to player trail
+                if (totalElapsedTicks % 2 < dt) {
+                    player.trail.push({
+                        ratioX: player.x,
+                        ratioY: player.y,
+                        alpha: 1.0
+                    });
+                    if (player.trail.length > 22) player.trail.shift();
+                }
+
+                // Update entities
+                updateObstacles(dt);
+                checkCollisions();
+            }
+
+            // Draw trails of the orb
+            drawPlayerTrail(dt);
+
+            // Draw player (active orb)
+            drawPlayer();
+
+            // Draw interactive entities
+            drawObstaclesAndCrystals();
+
+            // Draw particle explosions
+            updateAndDrawParticles(dt);
+
+            // Draw floating score chimes
+            drawPopups(dt);
+
+            requestAnimationFrame(loop);
+        }
+
+
+        // --- Screen Draw Subsystems ---
+
+        function draw3DNeonGrid() {
+            const vanishingX = canvas.width / 2;
+            const vanishingY = canvas.height * 0.40; // High central horizon point
+            const baseWidth = canvas.width;
+            
+            ctx.lineWidth = 1.5;
+            ctx.shadowBlur = 0; // reset shadow for grids optimization
+
+            // --- Drawing Perspective Lanes (Vertical converging lines) ---
+            const lineCount = 12;
+            for (let i = 0; i <= lineCount; i++) {
+                const ratio = i / lineCount; // scales 0 to 1
+                // Distribute broadly at the bottom, converge at horizon
+                const xBottom = (ratio - 0.5) * baseWidth * 2.5 + vanishingX;
+                
+                // Neon magenta/blue purple dynamic glowing colors
+                ctx.strokeStyle = `rgba(157, 0, 255, ${0.12 + (1.0 - Math.abs(ratio - 0.5) * 1.5) * 0.25})`;
+                ctx.beginPath();
+                ctx.moveTo(vanishingX, vanishingY);
+                ctx.lineTo(xBottom, canvas.height);
+                ctx.stroke();
+            }
+
+            // --- Drawing Side lane glowing barriers (representing boundaries) ---
+            const drawLaneBorder = (targetRatio) => {
+                ctx.beginPath();
+                ctx.strokeStyle = 'rgba(255, 0, 127, 0.55)';
+                ctx.lineWidth = 3;
+                ctx.shadowColor = '#ff007f';
+                ctx.shadowBlur = 8;
+                
+                const getBottomX = targetRatio * baseWidth * 0.65 + vanishingX;
+                ctx.moveTo(vanishingX, vanishingY);
+                ctx.lineTo(getBottomX, canvas.height);
+                ctx.stroke();
+                
+                ctx.lineWidth = 1.5;
+                ctx.shadowBlur = 0; // reset
+            };
+            drawLaneBorder(leftLimitRatio);
+            drawLaneBorder(rightLimitRatio);
+
+            // --- Drawing Horizontal depth lines (Exponential grid spacing) ---
+            // Simulates physical ground coming directly toward the screen camera
+            const horizLineCount = 15;
+            for (let i = 0; i < horizLineCount; i++) {
+                // Incorporate movement phase offsets to scroll depth
+                const dynamicIndex = i + (gridPhase / 100);
+                const percentY = Math.pow(dynamicIndex / horizLineCount, 2.2); // Exponential scaling makes perspective curves
+                
+                const curY = vanishingY + (canvas.height - vanishingY) * percentY;
+                const widthAtY = percentY * baseWidth * 1.8;
+                const leftX = vanishingX - widthAtY / 2;
+                const rightX = vanishingX + widthAtY / 2;
+                
+                // Closer lines are brighter and thicker than far lines
+                const alpha = percentY * 0.55;
+                ctx.strokeStyle = `rgba(0, 255, 255, ${alpha})`;
+                ctx.beginPath();
+                ctx.moveTo(leftX, curY);
+                ctx.lineTo(rightX, curY);
+                ctx.stroke();
+            }
+        }
+
+        function drawPlayer() {
+            const pos = getRealCoordinates(player.x, player.y);
+            
+            // Neon Glow setup
+            ctx.shadowColor = '#00ffff';
+            ctx.shadowBlur = 15 * scaleFactor;
+            
+            // Outer cyan pulse
+            const radial = ctx.createRadialGradient(pos.x, pos.y, 2, pos.x, pos.y, player.size);
+            radial.addColorStop(0, '#ffffff'); // bright central core
+            radial.addColorStop(0.4, 'rgba(0, 255, 255, 0.9)');
+            radial.addColorStop(1, 'rgba(0, 85, 255, 0)');
+            
+            ctx.fillStyle = radial;
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, player.size, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Inner styling orb core
+            ctx.shadowBlur = 4;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, player.size * 0.4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.shadowBlur = 0; // reset
+        }
+
+        function drawPlayerTrail(timeStep) {
+            for (let i = player.trail.length - 1; i >= 0; i--) {
+                const tr = player.trail[i];
+                tr.alpha -= 0.045 * timeStep;
+                if (tr.alpha <= 0) {
+                    player.trail.splice(i, 1);
+                    continue;
+                }
+
+                const trailPos = getRealCoordinates(tr.ratioX, tr.ratioY);
+                const currentSize = player.size * (0.15 + (tr.alpha * 0.7));
+                
+                ctx.shadowColor = '#00ffff';
+                ctx.shadowBlur = 8 * tr.alpha;
+                ctx.fillStyle = `rgba(0, 255, 255, ${tr.alpha * 0.35})`;
+                ctx.beginPath();
+                ctx.arc(trailPos.x, trailPos.y, currentSize, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.shadowBlur = 0;
+        }
+
+        function drawObstaclesAndCrystals() {
+            // Draw obstacles
+            obstacles.forEach(obs => {
+                const pos = getRealCoordinates(obs.ratioX, obs.ratioY);
+                
+                // Map scaling for perspective object size
+                // width is tiny at horiz (0.0) and huge at player height (1.0)
+                const relativeFactor = Math.max(0.01, obs.ratioY);
+                const currentWidth = canvas.width * obs.widthRatio * relativeFactor;
+                const currentHeight = canvas.height * obs.heightRatio * relativeFactor;
+                
+                const x0 = pos.x - currentWidth / 2;
+                const y0 = pos.y - currentHeight / 2;
+
+                // Setup glowing magenta shadows
+                ctx.shadowColor = '#ff007f';
+                ctx.shadowBlur = Math.min(25, 12 * relativeFactor) * scaleFactor;
+                
+                // Gradient styling block
+                const gradient = ctx.createLinearGradient(x0, y0, x0 + currentWidth, y0 + currentHeight);
+                gradient.addColorStop(0, '#ff007f');
+                gradient.addColorStop(1, '#9d00ff');
+                ctx.fillStyle = gradient;
+
+                // Draw rounded rectangle for soft modern retro look
+                drawRoundedRect(ctx, x0, y0, currentWidth, currentHeight, 6 * relativeFactor);
+
+                // Highlight neon strip
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = Math.max(1, 1.8 * relativeFactor);
+                ctx.stroke();
+
+                ctx.shadowBlur = 0; // cleanup
+            });
+
+            // Draw crystals
+            crystalItems.forEach(cry => {
+                const pos = getRealCoordinates(cry.ratioX, cry.ratioY);
+                const relativeFactor = Math.max(0.01, cry.ratioY);
+                const currentRadius = canvas.width * cry.sizeRatio * relativeFactor;
+
+                // Glowing yellow effect
+                ctx.shadowColor = '#ffea00';
+                ctx.shadowBlur = Math.min(20, 10 * relativeFactor) * scaleFactor;
+                
+                ctx.fillStyle = '#ffea00';
+                ctx.beginPath();
+                // Diamond design
+                ctx.moveTo(pos.x, pos.y - currentRadius);
+                ctx.lineTo(pos.x + currentRadius, pos.y);
+                ctx.lineTo(pos.x, pos.y + currentRadius);
+                ctx.lineTo(pos.x - currentRadius, pos.y);
+                ctx.closePath();
+                ctx.fill();
+
+                // Bright spark inner core
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.moveTo(pos.x, pos.y - currentRadius * 0.45);
+                ctx.lineTo(pos.x + currentRadius * 0.45, pos.y);
+                ctx.lineTo(pos.x, pos.y + currentRadius * 0.45);
+                ctx.lineTo(pos.x - currentRadius * 0.45, pos.y);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.shadowBlur = 0;
+            });
+        }
+
+        function updateAndDrawParticles(timeStep) {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const part = particles[i];
+                part.life -= timeStep;
+                if (part.life <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+
+                part.x += part.vx * timeStep;
+                part.y += part.vy * timeStep;
+                part.alpha = Math.max(0, part.life / 40);
+
+                ctx.shadowColor = part.color;
+                ctx.shadowBlur = 6 * part.alpha;
+                ctx.fillStyle = part.color;
+                ctx.globalAlpha = part.alpha;
+
+                ctx.beginPath();
+                ctx.arc(part.x, part.y, part.radius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1.0;
+            ctx.shadowBlur = 0;
+        }
+
+        function drawPopups(timeStep) {
+            for (let i = scorePopups.length - 1; i >= 0; i--) {
+                const p = scorePopups[i];
+                p.life -= timeStep;
+                if (p.life <= 0) {
+                    scorePopups.splice(i, 1);
+                    continue;
+                }
+                
+                p.y -= 1 * timeStep; // float upward
+                ctx.font = `bold ${Math.round(p.size * scaleFactor)}px 'Share Tech Mono'`;
+                ctx.fillStyle = `rgba(255, 234, 0, ${p.life / 30})`;
+                ctx.textAlign = 'center';
+                ctx.shadowBlur = 5;
+                ctx.shadowColor = '#ffea00';
+                ctx.fillText(p.text, p.x, p.y);
+            }
+            ctx.shadowBlur = 0;
+        }
+
+
+        // --- Collision Math Engine ---
+
+        function checkCollisions() {
+            const playerPos = getRealCoordinates(player.x, player.y);
+            
+            // Check Crystal collections
+            for (let i = crystalItems.length - 1; i >= 0; i--) {
+                const cry = crystalItems[i];
+                const cryPos = getRealCoordinates(cry.ratioX, cry.ratioY);
+                
+                // Compare distance in actual viewport pixels
+                const distOffset = Math.hypot(playerPos.x - cryPos.x, playerPos.y - cryPos.y);
+                const cryCollDistance = player.size + (canvas.width * cry.sizeRatio * cry.ratioY);
+
+                if (distOffset < cryCollDistance) {
+                    // Grab item!
+                    crystals += 1;
+                    score += 100;
+                    playSoundChime();
+                    createCrystalSpark(cryPos.x, cryPos.y);
+
+                    scorePopups.push({
+                        x: cryPos.x,
+                        y: cryPos.y - 10,
+                        text: "+100 CRYSTAL",
+                        size: 16,
+                        life: 30
+                    });
+
+                    crystalItems.splice(i, 1);
+                    updateDisplays();
+                }
+            }
+
+            // Check Obstacle crash
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obs = obstacles[i];
+                const obsPos = getRealCoordinates(obs.ratioX, obs.ratioY);
+                
+                const relativeFactor = Math.max(0.01, obs.ratioY);
+                const currentWidth = canvas.width * obs.widthRatio * relativeFactor;
+                const currentHeight = canvas.height * obs.heightRatio * relativeFactor;
+
+                // Player Bounding Check: AABB rectangle vs circle collision approximation
+                const halfW = currentWidth / 2;
+                const halfH = currentHeight / 2;
+                
+                // Closest point on the block to the circle center
+                const clampX = Math.max(obsPos.x - halfW, Math.min(playerPos.x, obsPos.x + halfW));
+                const clampY = Math.max(obsPos.y - halfH, Math.min(playerPos.y, obsPos.y + halfH));
+                
+                const distSq = Math.hypot(playerPos.x - clampX, playerPos.y - clampY);
+
+                if (distSq < player.size * 0.95) {
+                    // CRASH DETECTED!
+                    createExplosion(playerPos.x, playerPos.y, '#00ffff', 35);
+                    createExplosion(clampX, clampY, '#ff007f', 35);
+                    triggerGameOver();
+                    break;
+                }
+            }
+        }
+
+
+        // --- Utility Perspective Functions ---
+
+        // Map a standardized normalized percentage ratio to physical viewport coordinates
+        // ratioX: horizontal slide (-1 to 1) representing road coordinates
+        // ratioY: vertical progress height (0 to 1) representing distance from horizon to bottom base
+        function getRealCoordinates(ratioX, ratioY) {
+            const vanishingX = canvas.width / 2;
+            const vanishingY = canvas.height * 0.40;
+            const baseWidth = canvas.width;
+
+            // Simple depth perspective formula:
+            const pixelY = vanishingY + (canvas.height - vanishingY) * ratioY;
+            // The lane width is tiny at horiz (ratioY = 0) and expansive at base (ratioY = 1)
+            const activeHorizonWidth = ratioY * baseWidth * 0.65;
+            const pixelX = vanishingX + (ratioX * activeHorizonWidth);
+
+            return { x: pixelX, y: pixelY };
+        }
+
+        function drawRoundedRect(ctx, x, y, width, height, radius) {
+            if (radius <= 0) {
+                ctx.fillRect(x, y, width, height);
+                return;
+            }
+            if (width < 2 * radius) radius = width / 2;
+            if (height < 2 * radius) radius = height / 2;
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.arcTo(x + width, y, x + width, y + height, radius);
+            ctx.arcTo(x + width, y + height, x, y + height, radius);
+            ctx.arcTo(x, y + height, x, y, radius);
+            ctx.arcTo(x, y, x + width, y, radius);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Perspective convergent lanes representing Neon Drift tracks -->
+    <path
+        android:strokeColor="#FF007F"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M54,24 L14,94 M54,24 L94,94" />
+
+    <path
+        android:strokeColor="#00FFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:pathData="M54,24 L34,94 M54,24 L74,94" />
+
+    <!-- Horizontal speed lines -->
+    <path
+        android:strokeColor="#9D00FF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M38,60 L70,60 M28,75 L80,75 M16,90 L92,90" />
+
+    <!-- Center active glowing circular Orb / Cyber Core -->
+    <!-- Inner bright white sphere -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,48 a 10 10 0 1 1 -0.001,0 a 10 10 0 1 1 0.001,0" />
+
+    <!-- Cyan halo outer layer -->
+    <path
+        android:strokeColor="#00FFFF"
+        android:strokeWidth="3.5"
+        android:pathData="M54,48 a 14 14 0 1 1 -0.001,0 a 14 14 0 1 1 0.001,0" />
+
+    <!-- Sparkly gold energy crystal at the top right -->
+    <path
+        android:fillColor="#FFEA00"
+        android:pathData="M68,30 L72,25 L76,30 L72,35 Z" />
+
+</vector>

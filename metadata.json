@@ -1,0 +1,6 @@
+{
+  "name": "Neon Drift",
+  "description": "An endless neon lane runner game where you drift through obstacles and collect crystals.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
